@@ -115,7 +115,7 @@ function createPlayerBlock(defaultUsername = "", isPrimary = false){
     <div class="player-header">
       
       <div class="search-wrapper">
-        <label>Player ${totalPlayerBlocks+1} Name:</label>
+        <label>Player ${totalPlayerBlocks+1} Name</label>
         <input type="text" class="player-input" value="${defaultUsername}" autocomplete="off" required>
         
         <ul class="results-dropdown" style="display: none;"></ul>
@@ -395,7 +395,7 @@ document.getElementById("runSubmissionForm").addEventListener("submit", async (e
     populateDropdown('version', 'brutal_versions');
   } catch (error) {
     console.error("Error submitting run:", error);
-    alert("There was an error submitting your run. Please try again.");
+    alert("There was an error submitting your run. Make sure you are logged in and try again.");
   }
 });
   
