@@ -115,7 +115,7 @@ function createPlayerBlock(defaultUsername = "", isPrimary = false){
     <div class="player-header">
       
       <div class="search-wrapper">
-        <label>Player ${totalPlayerBlocks+1} Name:</label>
+        <label>Player ${totalPlayerBlocks+1} Name</label>
         <input type="text" class="player-input" value="${defaultUsername}" autocomplete="off" required>
         
         <ul class="results-dropdown" style="display: none;"></ul>
