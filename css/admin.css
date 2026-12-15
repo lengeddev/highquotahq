@@ -338,29 +338,35 @@
     background-color: #5a6268;
 }
 
-#recent-verified-runs-section {
+#recent-verified-runs-section, #verification-activity-section {
     margin-top: 20px;
 }
 
-#recent-verified-runs {
+#recent-verified-runs, #verification-activity {
     width: 100%;
     border-collapse: collapse;
+    word-break: break-word;
 }
 
-#recent-verified-runs th, #recent-verified-runs td {
+#recent-verified-runs th, #recent-verified-runs td, #verification-activity th, #verification-activity td {
     padding: 10px;
     text-align: left;
     border: 1px solid #ddd;
 }
 
-#recent-verified-runs th {
+#recent-verified-runs th, #verification-activity th {
     background-color: #161616b2;
+    word-break: normal;
 }
 
 .update-progress-group {
     display: flex;
     flex-direction: column;
     align-items: center;
+}
+
+.no-word-break {
+    word-break: normal;
 }
 
 input#verification-progress {

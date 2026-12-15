@@ -4,6 +4,59 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/fi
 import { doc, getDoc, getDocs, collection, query, where, updateDoc, Timestamp, orderBy, limit, deleteDoc, writeBatch, startAt, endAt } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { db, auth } from "./firebase.js";
 
+let isRecentsLoaded = false;
+let isActivityLoaded = false;
+
+const COLLECTIONS = [
+    'leaderboards_hq', 
+    'leaderboards_sdc', 
+    'leaderboards_smhq',
+    'lc_modded_brutal_hq',
+    'lc_modded_brutal_smhq',
+    'lc_modded_brutal_sdc',
+    'lc_modded_eclipsed_hq',
+    'lc_modded_eclipsed_smhq',
+    'lc_modded_wesleysmoons_hq',
+    'lc_modded_wesleysmoons_smhq',
+    'lc_modded_wesleysmoons_sdc',
+    'lc_modded_classicmoons_hq',
+    'lc_modded_classicmoons_smhq',
+    'lc_modded_classicmoons_sdc'
+];
+
+const COLLECTION_DISPLAY_ABBREVIATIONS = {
+    'leaderboards_hq': 'HQ',
+    'leaderboards_smhq': 'SMHQ',
+    'leaderboards_sdc': 'SDC',
+    'lc_modded_brutal_hq': 'BCHQ',
+    'lc_modded_brutal_smhq': 'BCSMHQ',
+    'lc_modded_brutal_sdc': 'BCSDC',
+    'lc_modded_eclipsed_hq': 'EHQ',
+    'lc_modded_eclipsed_smhq': 'ESMHQ',
+    'lc_modded_wesleysmoons_hq': "WMHQ",
+    'lc_modded_wesleysmoons_smhq': "WMSMHQ",
+    'lc_modded_wesleysmoons_sdc': "WMSDC",
+    'lc_modded_classicmoons_hq': 'CMHQ',
+    'lc_modded_classicmoons_smhq': 'CMSMHQ',
+    'lc_modded_classicmoons_sdc': 'CMSDC'
+};
+
+const COLLECTION_DISPLAY_NAMES = {
+    'leaderboards_hq': 'High Quota',
+    'leaderboards_smhq': 'Single Moon High Quota',
+    'leaderboards_sdc': 'Single Day Clear',
+    'lc_modded_brutal_hq': 'Brutal Company High Quota',
+    'lc_modded_brutal_smhq': 'Brutal Company Single Moon High Quota',
+    'lc_modded_brutal_sdc': 'Brutal Company Single Day Clear',
+    'lc_modded_eclipsed_hq': 'Eclipsed Only High Quota',
+    'lc_modded_eclipsed_smhq': 'Eclipsed Only Single Moon High Quota',
+    'lc_modded_wesleysmoons_hq': "Wesley's Moons High Quota",
+    'lc_modded_wesleysmoons_smhq': "Wesley's Moons Single Moon High Quota",
+    'lc_modded_wesleysmoons_sdc': "Wesley's Moons Single Day Clear",
+    'lc_modded_classicmoons_hq': 'Classic Moons High Quota',
+    'lc_modded_classicmoons_smhq': 'Classic Moons Single Moon High Quota',
+    'lc_modded_classicmoons_sdc': 'Classic Moons Single Day Clear'
+};
 
 function loadAdminInterface(user) {
     const adminSection = document.getElementById('admin-interface');
@@ -99,7 +152,10 @@ function loadAdminInterface(user) {
                         hideAllInterfaces();
                         recentVerifiedRunsSection.classList.add("show");
                         highlightActiveButton(recentVerifiedRunsBtn);
-                        
+                        if (!isRecentsLoaded){
+                            displayRecentlyVerifiedRuns();
+                            isRecentsLoaded = true;
+                        }
                     });
                 }
 
@@ -109,7 +165,11 @@ function loadAdminInterface(user) {
                         hideAllInterfaces();
                         verificationActivitySection.classList.add("show");
                         highlightActiveButton(verificationActivityBtn);
-                    })
+                        if (!isActivityLoaded){
+                            displayVerificationActivity();
+                            isActivityLoaded = true;
+                        }
+                    });
                 }
 
                 hideAllInterfaces();
@@ -257,26 +317,9 @@ const banUser = async () => {
 
         await updateDoc(userDoc.ref, { banned: true });
 
-        const collections = [
-            'leaderboards_hq', 
-            'leaderboards_sdc', 
-            'leaderboards_smhq',
-            'lc_modded_brutal_hq',
-            'lc_modded_brutal_smhq',
-            'lc_modded_brutal_sdc',
-            'lc_modded_eclipsed_hq',
-            'lc_modded_eclipsed_smhq',
-            'lc_modded_wesleysmoons_hq',
-            'lc_modded_wesleysmoons_smhq',
-            'lc_modded_wesleysmoons_sdc',
-            'lc_modded_classicmoons_hq',
-            'lc_modded_classicmoons_smhq',
-            'lc_modded_classicmoons_sdc'
-        ];
-
         const batch = writeBatch(db);
 
-        for (const collectionName of collections) {
+        for (const collectionName of COLLECTIONS) {
             const runsRef = collection(db, collectionName);
             const runsQuery = query(runsRef, where("players", "array-contains", username));
             const runsSnapshot = await getDocs(runsQuery);
@@ -343,22 +386,6 @@ export async function fetchUnverifiedRuns(role) {
 
     let collections = [];
     let runListContainer = null;
-    const collectionDisplayNames = {
-        'leaderboards_hq': 'High Quota',
-        'leaderboards_smhq': 'Single Moon High Quota',
-        'leaderboards_sdc': 'Single Day Clear',
-        'lc_modded_brutal_hq': 'Brutal Company High Quota',
-        'lc_modded_brutal_smhq': 'Brutal Company Single Moon High Quota',
-        'lc_modded_brutal_sdc': 'Brutal Company Single Day Clear',
-        'lc_modded_eclipsed_hq': 'Eclipsed Only High Quota',
-        'lc_modded_eclipsed_smhq': 'Eclipsed Only Single Moon High Quota',
-        'lc_modded_wesleysmoons_hq': "Wesley's Moons High Quota",
-        'lc_modded_wesleysmoons_smhq': "Wesley's Moons Single Moon High Quota",
-        'lc_modded_wesleysmoons_sdc': "Wesley's Moons Single Day Clear",
-        'lc_modded_classicmoons_hq': 'Classic Moons High Quota',
-        'lc_modded_classicmoons_smhq': 'Classic Moons Single Moon High Quota',
-        'lc_modded_classicmoons_sdc': 'Classic Moons Single Day Clear'
-    };
 
     if (role == "verifier") {
         collections = ['leaderboards_hq', 'leaderboards_smhq', 'leaderboards_sdc'];
@@ -403,7 +430,7 @@ export async function fetchUnverifiedRuns(role) {
             displayNoRunsMessage = false;
 
             const sectionHeader = document.createElement('h3');
-            sectionHeader.textContent = collectionDisplayNames[collectionName] || collectionName;
+            sectionHeader.textContent = COLLECTION_DISPLAY_NAMES[collectionName] || collectionName;
             runListContainer.appendChild(sectionHeader);
 
             const collectionContainer = document.createElement('div');
@@ -523,9 +550,6 @@ export async function fetchUnverifiedRuns(role) {
         noRunsMessage.textContent = "No pending runs.";
         runListContainer.appendChild(noRunsMessage);
     }
-
-
-
 }
 
 export function showRunDetails(runId, collectionName, run, role) {
@@ -942,55 +966,41 @@ async function updateVerificationProgress(runId, collectionName, role) {
 // recently verified
 
 async function displayRecentlyVerifiedRuns() {
-    const collections = [
-        'leaderboards_hq',
-        'leaderboards_sdc',
-        'leaderboards_smhq',
-        'lc_modded_brutal_hq',
-        'lc_modded_brutal_smhq',
-        'lc_modded_brutal_sdc',
-        'lc_modded_eclipsed_hq',
-        'lc_modded_eclipsed_smhq',
-        'lc_modded_wesleysmoons_hq',
-        'lc_modded_wesleysmoons_smhq',
-        'lc_modded_wesleysmoons_sdc',
-        'lc_modded_classicmoons_hq',
-        'lc_modded_classicmoons_smhq',
-        'lc_modded_classicmoons_sdc'
-    ];
     const tableBody = document.getElementById("recent-verified-runs").getElementsByTagName("tbody")[0];
     
-    tableBody.innerHTML = '';
-    let allRuns = [];
-
-    for (const collectionName of collections) {
+    tableBody.innerHTML = `<tr><td>Loading...</td></tr>`;
+    const results = await Promise.all(COLLECTIONS.map(async(collectionName) => {
         const runsRef = collection(db, collectionName);
-
-        const q = query(runsRef, where("verifiedAt", ">", new Date(0)), orderBy("verifiedAt", "desc"), limit(10));
-
+        const q = query(runsRef, where("verifiedAt", ">", new Date(0)), orderBy("verifiedAt", "desc"), limit(20));
         try {
             const querySnapshot = await getDocs(q);
-            
+            const runs = [];
+
             querySnapshot.forEach((doc) => {
-                allRuns.push({
+                runs.push({
                     id: doc.id,
+                    collection: collectionName,
                     verifiedBy: doc.data().verifiedBy || 'Unknown',
-                    verifiedAt: doc.data().verifiedAt.seconds * 1000,
-                });
+                    verifiedAt: doc.data().verifiedAt.seconds * 1000
+                })
             });
-
+            return runs;
         } catch (error) {
-            console.error(`Error fetching recent verified runs from ${collectionName}:`, error);
+            console.error("Error fetching recent verified runs:", error);
+            return [];
         }
-    }
+    }));
 
-    allRuns.sort((a, b) => b.verifiedAt - a.verifiedAt);
-
-    allRuns.slice(0, 10).forEach(run => {
+    const allRuns = results.flat().sort((a, b) => b.verifiedAt - a.verifiedAt).slice(0, 20);
+    tableBody.innerHTML = '';
+    allRuns.forEach(run => {
         const row = tableBody.insertRow();
         row.insertCell(0).textContent = run.id;
         row.insertCell(1).textContent = run.verifiedBy;
-        row.insertCell(2).textContent = new Date(run.verifiedAt).toLocaleString();
+        const dateCell = row.insertCell(2);
+        dateCell.textContent = new Date(run.verifiedAt).toLocaleDateString();
+        dateCell.classList.add("no-word-break");
+        row.insertCell(3).textContent = COLLECTION_DISPLAY_ABBREVIATIONS[run.collection];
     });
 }
 
@@ -1009,42 +1019,10 @@ export function loadModdedVerifierInterface() {
 }
 
 async function displayVerificationActivity(){
-    const collections = [
-        'leaderboards_hq',
-        'leaderboards_sdc',
-        'leaderboards_smhq',
-        'lc_modded_brutal_hq',
-        'lc_modded_brutal_smhq',
-        'lc_modded_brutal_sdc',
-        'lc_modded_eclipsed_hq',
-        'lc_modded_eclipsed_smhq',
-        'lc_modded_wesleysmoons_hq',
-        'lc_modded_wesleysmoons_smhq',
-        'lc_modded_wesleysmoons_sdc',
-        'lc_modded_classicmoons_hq',
-        'lc_modded_classicmoons_smhq',
-        'lc_modded_classicmoons_sdc'
-    ];
-    const collectionDisplayNames = {
-        'leaderboards_hq': 'HQ',
-        'leaderboards_smhq': 'SMHQ',
-        'leaderboards_sdc': 'SDC',
-        'lc_modded_brutal_hq': 'BCHQ',
-        'lc_modded_brutal_smhq': 'BCSMHQ',
-        'lc_modded_brutal_sdc': 'BCSDC',
-        'lc_modded_eclipsed_hq': 'EHQ',
-        'lc_modded_eclipsed_smhq': 'ESMHQ',
-        'lc_modded_wesleysmoons_hq': "WMHQ",
-        'lc_modded_wesleysmoons_smhq': "WMSMHQ",
-        'lc_modded_wesleysmoons_sdc': "WMSDC",
-        'lc_modded_classicmoons_hq': 'CMHQ',
-        'lc_modded_classicmoons_smhq': 'CMSMHQ',
-        'lc_modded_classicmoons_sdc': 'CMSDC'
-    };
     const tableBody = document.getElementById("verification-activity").getElementsByTagName("tbody")[0];
-    tableBody.innerHTML = '';
+    tableBody.innerHTML = `<tr><td>Loading...</td></tr>`;
     try {
-        const snapshots = await Promise.all(collections.map(async (col) => {
+        const snapshots = await Promise.all(COLLECTIONS.map(async (col) => {
             const snap = await getDocs(collection(db, col));
             return {col, snap};
         }));
@@ -1059,7 +1037,7 @@ async function displayVerificationActivity(){
                     return;
                 }
                 if (!verifierStr || !verifiedDate){
-                    console.warn(`Verifier or verified date not found for verified run! RUN ID: ${doc.id} SNAPSHOT: ${collectionDisplayNames[col]}`);
+                    console.warn(`Verifier or verified date not found for verified run! RUN ID: ${doc.id} SNAPSHOT: ${COLLECTION_DISPLAY_ABBREVIATIONS[col]}`);
                     return;
                 }
 
@@ -1074,32 +1052,36 @@ async function displayVerificationActivity(){
                         verifierMap.set(verifier, {
                             verifiedBy: verifier,
                             latestVerified: verifiedDateSeconds,
-                            latestCollection: collectionDisplayNames[col],
-                            collections: new Set([collectionDisplayNames[col]]),
+                            latestCollection: COLLECTION_DISPLAY_ABBREVIATIONS[col],
+                            collections: new Set([COLLECTION_DISPLAY_ABBREVIATIONS[col]]),
                             total: 1
                         });
                     } else {
-                        existing.collections.add(collectionDisplayNames[col]);
+                        existing.collections.add(COLLECTION_DISPLAY_ABBREVIATIONS[col]);
                         existing.total += 1;
                         if (verifiedDateSeconds > existing.latestVerified){
                             existing.latestVerified = verifiedDateSeconds;
-                            existing.latestCollection = collectionDisplayNames[col];
+                            existing.latestCollection = COLLECTION_DISPLAY_ABBREVIATIONS[col];
                         }
                     }
                 });
             });
         }
         const sortedVerifiers = Array.from(verifierMap.values()).sort((a, b) => b.latestVerified - a.latestVerified);
+        tableBody.innerHTML = '';
         sortedVerifiers.forEach(ver => {
             const row = tableBody.insertRow();
             row.insertCell(0).textContent = ver.verifiedBy;
-            row.insertCell(1).textContent = new Date(ver.latestVerified).toLocaleDateString();
+            const dateCell = row.insertCell(1);
+            dateCell.textContent = new Date(ver.latestVerified).toLocaleDateString();
+            dateCell.classList.add("no-word-break");
             row.insertCell(2).textContent = ver.latestCollection;
             row.insertCell(3).textContent = Array.from(ver.collections).join(", ");
             row.insertCell(4).textContent = ver.total;
         });
     }
     catch (error){
+        tableBody.innerHTML = '';
         console.error("Error while fetching runs: ", error);
         const row = tableBody.insertRow();
         row.insertCell(0).textContent = "Error";
@@ -1113,11 +1095,6 @@ onAuthStateChanged(auth, (user) => {
     } else {
         console.log("No user authenticated");
     }
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-    displayRecentlyVerifiedRuns();
-    displayVerificationActivity();
 });
 
 document.addEventListener('DOMContentLoaded', function() {
