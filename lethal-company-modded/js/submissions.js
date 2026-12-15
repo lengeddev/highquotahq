@@ -395,7 +395,7 @@ document.getElementById("runSubmissionForm").addEventListener("submit", async (e
     populateDropdown('version', 'brutal_versions');
   } catch (error) {
     console.error("Error submitting run:", error);
-    alert("There was an error submitting your run. Please try again.");
+    alert("There was an error submitting your run. Make sure you are logged in and try again.");
   }
 });
   
