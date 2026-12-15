@@ -1052,40 +1052,45 @@ async function displayVerificationActivity(){
         for (const {col, snap} of snapshots){
             snap.forEach((doc) => {
                 const data = doc.data();
-                const verifier = data?.verifiedBy;
+                const verifierStr = data?.verifiedBy;
                 const verifiedDate = data?.verifiedAt;
 
                 if (data?.isVerified === false){
                     return;
                 }
-                if (!verifier || !verifiedDate){
-                    console.warn(`Verifier or verified date not found for verified run! RUN ID: ${doc.id}`);
+                if (!verifierStr || !verifiedDate){
+                    console.warn(`Verifier or verified date not found for verified run! RUN ID: ${doc.id} SNAPSHOT: ${collectionDisplayNames[col]}`);
                     return;
                 }
 
                 const verifiedDateSeconds = verifiedDate.seconds * 1000;
 
-                const existing = verifierMap.get(verifier);
-                if (!existing){
-                    verifierMap.set(verifier, {
-                        verifiedBy: verifier,
-                        latestVerified: verifiedDateSeconds,
-                        latestCollection: collectionDisplayNames[col],
-                        collections: new Set([collectionDisplayNames[col]]),
-                        total: 1
-                    });
-                } else {
-                    existing.collections.add(collectionDisplayNames[col]);
-                    existing.total += 1
-                    if (verifiedDateSeconds > existing.latestVerified){
-                        existing.latestVerified = verifiedDateSeconds;
-                        existing.latestCollection = collectionDisplayNames[col]
+                const verifierSplit = verifierStr.split(",");
+
+                verifierSplit.forEach(verifier => {
+                    verifier = verifier.trim();
+                    const existing = verifierMap.get(verifier);
+                    if (!existing){
+                        verifierMap.set(verifier, {
+                            verifiedBy: verifier,
+                            latestVerified: verifiedDateSeconds,
+                            latestCollection: collectionDisplayNames[col],
+                            collections: new Set([collectionDisplayNames[col]]),
+                            total: 1
+                        });
+                    } else {
+                        existing.collections.add(collectionDisplayNames[col]);
+                        existing.total += 1;
+                        if (verifiedDateSeconds > existing.latestVerified){
+                            existing.latestVerified = verifiedDateSeconds;
+                            existing.latestCollection = collectionDisplayNames[col];
+                        }
                     }
-                }
+                });
             });
         }
-
-        verifierMap.forEach(ver => {
+        const sortedVerifiers = Array.from(verifierMap.values()).sort((a, b) => b.latestVerified - a.latestVerified);
+        sortedVerifiers.forEach(ver => {
             const row = tableBody.insertRow();
             row.insertCell(0).textContent = ver.verifiedBy;
             row.insertCell(1).textContent = new Date(ver.latestVerified).toLocaleDateString();
