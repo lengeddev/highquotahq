@@ -19,6 +19,7 @@
                 <button id="verifier-btn" class="sidebar-btn">Verifier</button>
                 <button id="modded-verifier-btn" class="sidebar-btn">Modded Verifier</button>
                 <button id="recent-verified-runs-btn" class="sidebar-btn">Recently Verified Runs</button>
+                <button id="verification-activity-btn" class="sidebar-btn">Verification Activity</button>
             </div>
         
             <!-- admin interface -->
@@ -83,6 +84,26 @@
                                     <th>Run ID</th>
                                     <th>Verified By</th>
                                     <th>Verified At</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- dynamic content -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="verification-activity-interface" class="admin-section">
+                    <div id="verification-activity-section">
+                        <h3>Verification Activity</h3>
+                        <table id="verification-activity">
+                            <thead>
+                                <tr>
+                                    <th>Verifier</th>
+                                    <th>Last activity</th>
+                                    <th>Last category</th>
+                                    <th>Categories verified</th>
+                                    <th>Total</th>
                                 </tr>
                             </thead>
                             <tbody>

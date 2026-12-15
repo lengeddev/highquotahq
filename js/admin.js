@@ -10,6 +10,7 @@ function loadAdminInterface(user) {
     const verifierSection = document.getElementById('verifier-interface');
     const moddedVerifierSection = document.getElementById('modded-verifier-interface');
     const recentVerifiedRunsSection = document.getElementById('recent-verified-runs-interface');
+    const verificationActivitySection = document.getElementById('verification-activity-interface');
     const sidebar = document.getElementById('sidebar');
 
     if (user) {
@@ -49,11 +50,19 @@ function loadAdminInterface(user) {
                     recentVerifiedRunsBtn.textContent = "Recently Verified Runs";
                     sidebar.appendChild(recentVerifiedRunsBtn);
                 }
+                if (roles.includes('admin') || roles.includes('site-developer')){
+                    const verificationActivityBtn = document.createElement("button");
+                    verificationActivityBtn.id = "verification-activity-btn";
+                    verificationActivityBtn.classList.add("sidebar-btn");
+                    verificationActivityBtn.textContent = "Verification Activity";
+                    sidebar.appendChild(verificationActivityBtn);
+                }
 
                 const adminBtn = document.getElementById("admin-btn");
                 const verifierBtn = document.getElementById("verifier-btn");
                 const moddedVerifierBtn = document.getElementById("modded-verifier-btn");
                 const recentVerifiedRunsBtn = document.getElementById("recent-verified-runs-btn");
+                const verificationActivityBtn = document.getElementById("verification-activity-btn");
 
                 if (adminBtn) {
                     adminBtn.addEventListener("click", () => {
@@ -94,6 +103,15 @@ function loadAdminInterface(user) {
                     });
                 }
 
+                if (verificationActivityBtn){
+                    verificationActivityBtn.addEventListener("click", () => {
+                        console.log('verification activity button clicked');
+                        hideAllInterfaces();
+                        verificationActivitySection.classList.add("show");
+                        highlightActiveButton(verificationActivityBtn);
+                    })
+                }
+
                 hideAllInterfaces();
             }
         }).catch((error) => {
@@ -116,12 +134,14 @@ const hideAllInterfaces = () => {
     const verifierSection = document.getElementById('verifier-interface');
     const moddedVerifierSection = document.getElementById('modded-verifier-interface');
     const recentVerifiedRunsSection = document.getElementById('recent-verified-runs-interface');
+    const verificationActivitySection = document.getElementById('verification-activity-interface');
     
     console.log('Hiding all interfaces');
     adminSection.classList.remove("show");
     verifierSection.classList.remove("show");
     moddedVerifierSection.classList.remove("show");
     recentVerifiedRunsSection.classList.remove("show");
+    verificationActivitySection.classList.remove("show");
 };
 
 // admin interface
@@ -549,7 +569,6 @@ export function showRunDetails(runId, collectionName, run, role) {
     const spreadsheet = run.spreadsheet || '';
 
     let additionalInfo = '';
-    let equipmentField = '';
 
     if (collectionName.endsWith('_hq')) {
         const quotaAmount = run.quotaAmount || 0;
@@ -768,7 +787,8 @@ async function saveRunDetails(runId, collectionName, updatedRun) {
     await updateDoc(runRef, updatedRun);
 }
 
-export function backToList(role) {
+// -- TODO: impl loading the list back here. need to know which list was open.
+export function backToList(role) { 
     console.log(`📌 backToList() triggered for role: ${role}`);
     let runDetailsContainer = null;
     let runListContainer = null;
@@ -919,6 +939,8 @@ async function updateVerificationProgress(runId, collectionName, role) {
     }
 }
 
+// recently verified
+
 async function displayRecentlyVerifiedRuns() {
     const collections = [
         'leaderboards_hq',
@@ -986,6 +1008,99 @@ export function loadModdedVerifierInterface() {
     fetchUnverifiedRuns("moddedVerifier");
 }
 
+async function displayVerificationActivity(){
+    const collections = [
+        'leaderboards_hq',
+        'leaderboards_sdc',
+        'leaderboards_smhq',
+        'lc_modded_brutal_hq',
+        'lc_modded_brutal_smhq',
+        'lc_modded_brutal_sdc',
+        'lc_modded_eclipsed_hq',
+        'lc_modded_eclipsed_smhq',
+        'lc_modded_wesleysmoons_hq',
+        'lc_modded_wesleysmoons_smhq',
+        'lc_modded_wesleysmoons_sdc',
+        'lc_modded_classicmoons_hq',
+        'lc_modded_classicmoons_smhq',
+        'lc_modded_classicmoons_sdc'
+    ];
+    const collectionDisplayNames = {
+        'leaderboards_hq': 'HQ',
+        'leaderboards_smhq': 'SMHQ',
+        'leaderboards_sdc': 'SDC',
+        'lc_modded_brutal_hq': 'BCHQ',
+        'lc_modded_brutal_smhq': 'BCSMHQ',
+        'lc_modded_brutal_sdc': 'BCSDC',
+        'lc_modded_eclipsed_hq': 'EHQ',
+        'lc_modded_eclipsed_smhq': 'ESMHQ',
+        'lc_modded_wesleysmoons_hq': "WMHQ",
+        'lc_modded_wesleysmoons_smhq': "WMSMHQ",
+        'lc_modded_wesleysmoons_sdc': "WMSDC",
+        'lc_modded_classicmoons_hq': 'CMHQ',
+        'lc_modded_classicmoons_smhq': 'CMSMHQ',
+        'lc_modded_classicmoons_sdc': 'CMSDC'
+    };
+    const tableBody = document.getElementById("verification-activity").getElementsByTagName("tbody")[0];
+    tableBody.innerHTML = '';
+    try {
+        const snapshots = await Promise.all(collections.map(async (col) => {
+            const snap = await getDocs(collection(db, col));
+            return {col, snap};
+        }));
+        const verifierMap = new Map();
+        for (const {col, snap} of snapshots){
+            snap.forEach((doc) => {
+                const data = doc.data();
+                const verifier = data?.verifiedBy;
+                const verifiedDate = data?.verifiedAt;
+
+                if (data?.isVerified === false){
+                    return;
+                }
+                if (!verifier || !verifiedDate){
+                    console.warn(`Verifier or verified date not found for verified run! RUN ID: ${doc.id}`);
+                    return;
+                }
+
+                const verifiedDateSeconds = verifiedDate.seconds * 1000;
+
+                const existing = verifierMap.get(verifier);
+                if (!existing){
+                    verifierMap.set(verifier, {
+                        verifiedBy: verifier,
+                        latestVerified: verifiedDateSeconds,
+                        latestCollection: collectionDisplayNames[col],
+                        collections: new Set([collectionDisplayNames[col]]),
+                        total: 1
+                    });
+                } else {
+                    existing.collections.add(collectionDisplayNames[col]);
+                    existing.total += 1
+                    if (verifiedDateSeconds > existing.latestVerified){
+                        existing.latestVerified = verifiedDateSeconds;
+                        existing.latestCollection = collectionDisplayNames[col]
+                    }
+                }
+            });
+        }
+
+        verifierMap.forEach(ver => {
+            const row = tableBody.insertRow();
+            row.insertCell(0).textContent = ver.verifiedBy;
+            row.insertCell(1).textContent = new Date(ver.latestVerified).toLocaleDateString();
+            row.insertCell(2).textContent = ver.latestCollection;
+            row.insertCell(3).textContent = Array.from(ver.collections).join(", ");
+            row.insertCell(4).textContent = ver.total;
+        });
+    }
+    catch (error){
+        console.error("Error while fetching runs: ", error);
+        const row = tableBody.insertRow();
+        row.insertCell(0).textContent = "Error";
+    }
+}
+
 
 onAuthStateChanged(auth, (user) => {
     if (user) {
@@ -997,6 +1112,7 @@ onAuthStateChanged(auth, (user) => {
 
 document.addEventListener("DOMContentLoaded", () => {
     displayRecentlyVerifiedRuns();
+    displayVerificationActivity();
 });
 
 document.addEventListener('DOMContentLoaded', function() {
