@@ -996,7 +996,9 @@ async function displayRecentlyVerifiedRuns() {
     allRuns.forEach(run => {
         const row = tableBody.insertRow();
         row.insertCell(0).textContent = run.id;
-        row.insertCell(1).textContent = run.verifiedBy;
+        const verifierCell = row.insertCell(1);
+        verifierCell.textContent = run.verifiedBy;
+        verifierCell.classList.add("no-word-break");
         const dateCell = row.insertCell(2);
         dateCell.textContent = new Date(run.verifiedAt).toLocaleDateString();
         dateCell.classList.add("no-word-break");
@@ -1071,7 +1073,9 @@ async function displayVerificationActivity(){
         tableBody.innerHTML = '';
         sortedVerifiers.forEach(ver => {
             const row = tableBody.insertRow();
-            row.insertCell(0).textContent = ver.verifiedBy;
+            const verifierCell = row.insertCell(0);
+            verifierCell.textContent = ver.verifiedBy;
+            verifierCell.classList.add("no-word-break");
             const dateCell = row.insertCell(1);
             dateCell.textContent = new Date(ver.latestVerified).toLocaleDateString();
             dateCell.classList.add("no-word-break");

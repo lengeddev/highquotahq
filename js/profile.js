@@ -23,8 +23,6 @@ const pronounsInput = document.getElementById("pronouns-input");
 const countryInput = document.getElementById("country-input");
 const profilePictureInput = document.getElementById("profile-picture-input");
 
-
-
 const runsContainer = document.getElementById("runs-container");
 const moddedRunsContainer = document.getElementById("modded-runs-container");
 
