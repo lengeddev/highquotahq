@@ -1,5 +1,5 @@
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
-import { updateDoc, doc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { updateDoc, doc, getDocs, collection, query, where, orderBy } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js';
 import { auth, db } from './firebase.js';
 import { loadNavbar, countryFlags } from './utils.js';
@@ -22,8 +22,6 @@ const bioInput = document.getElementById("bio-input");
 const pronounsInput = document.getElementById("pronouns-input");
 const countryInput = document.getElementById("country-input");
 const profilePictureInput = document.getElementById("profile-picture-input");
-
-
 
 const runsContainer = document.getElementById("runs-container");
 const moddedRunsContainer = document.getElementById("modded-runs-container");
@@ -217,7 +215,7 @@ async function displayPlayerRuns(username) {
   try {
     const promises = leaderboardCollections.map(collectionName => {
       const runsRef = collection(db, collectionName);
-      const q = query(runsRef, where("players", "array-contains", normalizedUsername));
+      const q = query(runsRef, where("players", "array-contains", normalizedUsername), orderBy("date", "desc"));
       return getDocs(q);
     });
     
